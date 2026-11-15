@@ -9,7 +9,7 @@
 
 
 fail() {
-	local rc=$?
+	local rc=$?; set +e
 	test "$1" && rc=$1
 	test $rc = 0 && { false; rc=$?; }
 	test -z "$UNWIND" && exit $rc
@@ -18,7 +18,7 @@ fail() {
 
 
 die() {
-	rc=$?
+	rc=$?; set +e
 	echo "ERROR: $*" >& 2
 	fail $rc
 }

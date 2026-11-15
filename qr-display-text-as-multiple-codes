@@ -76,7 +76,7 @@ mxlw=100; test ${LINEWIDTH:=66} -gt $mxlw && LINEWIDTH=$mxlw
 
 
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	for t in "$T1" "$T2"
 	do
 		test "$t" && rm -- "$t"

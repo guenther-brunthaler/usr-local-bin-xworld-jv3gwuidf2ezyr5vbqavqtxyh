@@ -12,7 +12,7 @@
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test -n "$O" && mv -- "$B" "$O"
 	test $rc = 0 && return
 	xmessage "$MSG" || printf '%s\n' "$MSG" >& 2

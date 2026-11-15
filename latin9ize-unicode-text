@@ -14,7 +14,7 @@
 set -e
 
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$FIFO" && rm -- "$FIFO"
 	case $rc in
 		0) return;;

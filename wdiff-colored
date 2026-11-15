@@ -125,7 +125,7 @@ wdiff -n -w "$csi"'30;41m' -x "$csi"'0m' \
 	-y "$csi"'30;42m' -z "$csi"'0m' \
 	${1+"$@"} \
 | {
-	rc=$?
+	rc=$?; set +e
 	if test "$context" != 0
 	then
 		grep -F "$csi" -U"$context" # Requires GNU "grep" to work.

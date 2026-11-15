@@ -45,7 +45,7 @@ surf_options_local_xfm='tr i I'
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$TD" && rm -r -- "$TD"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2
 }

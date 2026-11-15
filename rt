@@ -6,7 +6,7 @@
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$T" && rm -f -- "$T"
 	test $rc = 0 || echo "$0 failed!" >& 2
 }
@@ -56,7 +56,7 @@ T=`mktemp "${TMPDIR:-/tmp}/${0##*/}.XXXXXXXXXX"`
 	qin "$@"
 	printf '( %s )\n' "$REPLY"
 	cat << 'EOF'
-rc=$?
+rc=$?; set +e
 echo
 if test $rc != 0
 then

@@ -100,7 +100,7 @@ wr() {
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	$redir5 && exec 5>& -
 	test "$T" && rm -- "$T"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2

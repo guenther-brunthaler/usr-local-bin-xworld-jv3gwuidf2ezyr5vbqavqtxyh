@@ -36,7 +36,7 @@
 # v2025.309
 set -e
 cleanup () {
-	rc=$?
+	rc=$?; set +e
 	#test "$TD" && rm -rf -- "$TD"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2
 }

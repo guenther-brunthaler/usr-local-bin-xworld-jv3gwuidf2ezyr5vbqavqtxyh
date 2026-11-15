@@ -40,7 +40,7 @@ say() {
 	printf '%s\n' "$*" >& 2
 }
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$T" && rm -- "$T"
 	test $rc = 0 || say "\"$APP\" failed!"
 }

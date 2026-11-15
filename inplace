@@ -121,7 +121,7 @@ EOF2
 set -e
 
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	for f in "$TF" "$NF" "$NFT"
 	do
 		test "$f" && rm -- "$f"

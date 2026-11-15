@@ -10,7 +10,7 @@
 set -e
 
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	exec 2>& 3 3>& -
 	test $rc = 0 || xmessage -file "$T"
 	rm -- "$T"

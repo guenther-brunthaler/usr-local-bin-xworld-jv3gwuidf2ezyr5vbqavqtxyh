@@ -8,7 +8,7 @@
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$TF" && rm -- "$TF"
 	test $rc = 0 || echo "\"$APP\" failed!" >& 2
 }

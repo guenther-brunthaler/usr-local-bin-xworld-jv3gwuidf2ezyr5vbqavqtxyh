@@ -12,7 +12,7 @@
 set -e
 
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	if test -n "$MP"
 	then
 		rmdir -- "$MP"

@@ -2,7 +2,7 @@
 # v2023.211
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$TF" && rm -- "$TF"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2
 }

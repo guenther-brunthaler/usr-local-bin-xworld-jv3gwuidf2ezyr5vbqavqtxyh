@@ -27,7 +27,7 @@ then
 		esac
 	done
 	shift `expr $OPTIND - 1 || :`
-	herbe ${1+"$@"} && rc=$? || rc=$?
+	herbe ${1+"$@"} && rc=$? || rc=$?; set +e
 	case $rc in
 		0 | 2) ;; # "Accept" (RMB) or "Dismiss" (LMB).
 	esac

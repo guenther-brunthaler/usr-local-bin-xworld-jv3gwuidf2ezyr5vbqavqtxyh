@@ -55,7 +55,7 @@ PSFX=.patch
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	$redir_out && exec > /dev/null
 	test $rc = 0 || echo "\"$APPLICATION_NAME\" failed!" >& 2
 }

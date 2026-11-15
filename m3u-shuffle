@@ -47,7 +47,7 @@
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$TFILE" && rm -- "$TFILE"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2
 }

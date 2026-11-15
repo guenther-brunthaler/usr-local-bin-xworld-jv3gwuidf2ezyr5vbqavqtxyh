@@ -24,7 +24,7 @@ keep='-A-Za-z0-9/_.~'
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$TF" && rm -- "$TF"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2
 }

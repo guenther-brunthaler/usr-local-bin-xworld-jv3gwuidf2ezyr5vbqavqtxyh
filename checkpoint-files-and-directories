@@ -172,7 +172,7 @@ EOF
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test -n "$TD" && rm -rf -- "$TD"
 	test $rc = 0 || echo "$0 failed!" >& 2
 }

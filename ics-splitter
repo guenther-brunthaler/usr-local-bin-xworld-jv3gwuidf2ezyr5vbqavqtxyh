@@ -102,7 +102,7 @@ close_calendar() {
 }
 
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	$redir_stdin && exec <& -
 	$redir_stdout && exec >& -
 	test $rc = 0 || echo "$0 failed!" >& 2

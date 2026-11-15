@@ -22,7 +22,7 @@
 internal='__internal_hujqn2x6qrzxir9muwk7gyw52__'
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	if test "$TF"
 	then
 		rm -- "$TF"

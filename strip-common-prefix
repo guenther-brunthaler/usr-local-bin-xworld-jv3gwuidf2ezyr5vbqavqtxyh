@@ -11,7 +11,7 @@ Distribution is permitted under the terms of the GPLv3.
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	test "$TF" && rm -- "$TF"
 	test $rc = 0 || echo "\"$0\" failed!" >& 2
 }

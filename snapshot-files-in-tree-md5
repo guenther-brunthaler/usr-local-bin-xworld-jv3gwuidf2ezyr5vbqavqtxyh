@@ -24,7 +24,7 @@ linkname='mk-snapshot.sh'
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	if test "$TF"
 	then
 		if test -s "$TF"
