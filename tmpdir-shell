@@ -1,7 +1,8 @@
 #! /bin/sh
 
 # Run a shell in a temporary directory to be removed when the shell exits.
-# Version 2026.319
+#
+# Version 2026.319.1
 
 set -e
 cleanup() {
@@ -9,7 +10,7 @@ cleanup() {
 	cd
 	if test "$T"
 	then
-		find "$T" -xdev -type d ! -perm -100 -exec chmod u+rwx {} \;
+		find "$T" -xdev -type d ! -perm -700 -exec chmod +rwx {} \;
 		find "$T" -xdev ! -type d -exec rm -f -- {} +
 		find "$T" -xdev -depth -type d -exec rmdir -- {} +
 	fi
