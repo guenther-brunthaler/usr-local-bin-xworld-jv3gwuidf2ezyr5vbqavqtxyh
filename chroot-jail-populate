@@ -1,0 +1,305 @@
+#! /bin/sh
+exit_version() {
+	wr << ====; exit
+$APP Version 2026.319.1
+Copyright (c) 2020-2026 Guenther Brunthaler. All rights reserved.
+
+This script is free software.
+Distribution is permitted under the terms of the GPLv3.
+====
+}
+
+exit_help() {
+	wr << ====; echo; exit_version
+$APP - Populate chroot-jails
+
+Usage: $APP [ <options> ] <subdir> [ <executable_1> ... ]
+
+$APP populates a directory <subdir> with executables and shared library
+ dependencies taken from the live file system and copies them into a
+ sub-directory structure which can then be used as chroot-jail for running the
+ executables.
+
+The executables and/or shared libraries are taken from the remaining
+ arguments. If only <subdir> is specified, it is also used as <executable_1>.
+
+The arguments specifying the executables and shared libraries are normally
+ absolute path names.
+
+If such an argument however does not contain a directory component separator
+ ("/"), it will be searched via \$PATH and the resulting absolute pathname
+ will be used as the effective argument.
+
+If "-->" is specified instead of an executable (do not forget to quote this
+ argument properly in order to protect it from the shell interpreting it as a
+ redirection), then the next argument must be the absolute pathname (or a
+ pathname relative to the root of the file system) of a directory as seen
+ later from within the chroot'ed jail, being followed with an argument
+ containing only the character ":".
+
+This starts a special copying mode and defines that next argument as a
+ redirection directory where all following executables will be copied into
+ (ignoring their actual pathname prefixes).
+
+Use this to copy any further executables into a different directory than they
+ actually reside in outside the jail. For instance,
+
+\$ $APP jail true false '-->' usr/bin : /usr/local/libexec/myexe
+
+will copy "/bin/true" and "/bin/false" into "jail/bin/" as expected.
+
+However, because of the redirection arguments, it will copy "myexe" into
+ "jail/usr/bin", even though it actually comes from "/usr/local/libexec".
+
+Once this redirection mode has been activated, it cannot be turned off for
+ following arguments. So make sure the redirections follow any normal
+ executables which shall not be redirected. It is however possible to add more
+ '-->' <target_dir> ':' argument triples to change the redirection target to
+ different subdirectories of <subdir>.
+
+The redirection argument is only special at a position in the argument list
+ where otherwise an executable would be expected. In the unlikely event that
+ you actually want to copy an executable of that name, use its absolute
+ pathname instead, like this:
+
+\$ $APP jail '-->' usr/libexec/funny : "\`command -v -- '-->'\`"
+
+This will copy the executable with the basename '-->' from whereever it could
+ be found in \$PATH into the destination file with the pathname
+ "jail/usr/libexec/funny/-->".
+
+After copying the specified executables and/or shared libraries into <subdir>
+ using the same relative pathname as the absolute pathname of the source
+ files, all additional shared libraries referenced by the copied files will
+ also be copied into <subdir>. This recursively includes shared libraries
+ referenced by the newly copied files as well.
+
+All the specified executables/libraries must exist.
+
+The <subdir> directory must not yet exist and will be created. However,
+ options -u and -d can be specified to modify this requirement (see below).
+
+Supported options:
+
+-d: Delete <subdir> before populating the chroot jail. <subdir> must already
+ exist.
+
+-u: Update the already-existing <subdir>. <subdir> must exist. This allows to
+ incrementally add more executables and/or shared libraries an
+ already-existing and partially populated chroot-jail directory instead of
+ specifying everything at once with a single invocation of $APP.
+
+-h: Show this help and exit. -V: Show version information and exit.
+====
+}
+APP=${0##*/}
+
+set -e
+cleanup() {
+	rc=$?; set +e
+	test "$TD" && rm -r -- "$TD"
+	test $rc = 0 || echo "\"$0\" failed!" >& 2
+}
+trap cleanup 0
+TD=
+trap 'exit $?' TERM INT HUP QUIT PIPE
+
+wr() {
+	{
+		unterminated=false
+		while IFS= read -r line
+		do
+			test "${line%" "}" = "$line"
+			test "${line#" "}" != "$line" && unterminated=false
+			$unterminated && echo
+			printf '%s' "$line"
+			unterminated=true
+		done
+		$unterminated && echo
+	} | fold -sw $LINEWIDTH
+}
+if
+	test -t 0 && LINEWIDTH=`tput cols 2> /dev/null` \
+	&& test "$LINEWIDTH"
+then
+	MAX=100
+	test $LINEWIDTH -gt $MAX && LINEWIDTH=$MAX
+else
+	LINEWIDTH=${COLUMNS:-66}
+fi
+
+delete=false
+update=false
+while getopts udhV opt
+do
+	case $opt in
+		u) update=true;;
+		d) delete=true;;
+		h) exit_help;;
+		V) exit_version;;
+		*) false || exit
+	esac
+done
+shift `expr $OPTIND - 1 || :`
+
+case $# in
+	0) exit_help;;
+	1) set -- "$@" "$1"
+esac
+
+d=$1; d=${d%%/}
+case $d in
+	/*) d=/${d##/};;
+	-*) d=./$d
+esac
+shift
+
+# Replace the arguments by pairs of absolute pathnames. The first one is the
+# real pathname in the live filesystem. The second one is the pathname as it
+# shall be seen from within the chroot jail. Typically, both pathname will be
+# the same. However, they will most likely differ if the redirection operator
+# sequence '-->' $TARGET_DIR ':' has been used.
+n=$# redir=false
+while test $n != 0
+do
+	if test "$1" = '-->'
+	then
+		test "$3" = : # Third argument in triple must be ":"
+		target=$2
+		# Strip all leading slashes. Note that in the special case of
+		# the root directory, $target will become "".
+		while :
+		do
+			case $target in
+				/*) target=${target#/};;
+				*) break
+			esac
+		done
+		# Strip any trailing slashes. Note that in the special case of
+		# the root directory, $target might already be "".
+		while :
+		do
+			case $target in
+				*/) target=${target%/};;
+				*) break
+			esac
+		done
+		# Add back the initial slash, making it a valid absolute
+		# directory pathname followed by a backslash..
+		target=${target:+/}$target/
+		redir=true
+		shift 3
+		n=`expr $n - 3 || :`
+	else
+		if test -f "$1"
+		then
+			c=$1
+		else
+			expr x"$1" : x'.*/' = 0 > /dev/null
+			c=`command -v -- "$1"`
+			test -f "$c"
+		fi
+		case $c in
+			/*) ;;
+			*)
+				# Convert relative pathname to its real
+				# absolute pathname.
+				c=`readlink -f -- "$c"`
+				# Ensure "readlink" actually made it an
+				# absolute pathname.
+				test "${c#/}" != "$c"
+		esac
+		test -f "$c"
+		case $redir in
+			false) set -- "$@" "$c" "$c";;
+			true) set -- "$@" "$c" "$target${c##*/}";;
+			*) false || exit
+		esac
+		shift
+		n=`expr $n - 1 || :`
+	fi
+done
+
+if $delete
+then
+	test -d "$d"
+	find -H "$d" -type d ! -perm -700 -exec chmod +rwx {} \;
+	find -H "$d" -xdev -depth \
+		-path "$d" \
+		-o -type d -exec rmdir -- {} \; \
+		-o -exec rm -- {} \;
+elif $update
+then
+	test -d "$d"
+else
+	test ! -e "$d"
+	mkdir -- "$d"
+fi
+
+TD=`mktemp -d -- "${TMPDIR:-/tmp}/${0##*/}.XXXXXXXXXX"`
+
+write() {
+	print '%s\n' "$*"
+}
+
+export LC_COLLATE=C
+
+# Copy absolute file or symlink $f into absolute pathname $d$t, where $d is
+# the absolute pathname of the chroot jail's top-level directory. If it is a
+# symlink, check whether the referenced target also exists, or copy that
+# target as well (recursively).
+#
+# Trashes: $f $t $s
+copy_over() {
+	while : 
+	do
+		t=$d$t
+		mkdir -p -- "`dirname -- "$t"`"
+		cp -Ppf -- "$f" "$t"
+		test ! -L "$f" && break
+		s=`readlink -- "$f"`
+		case $s in
+			/*) f=$s;;
+			*) f=`dirname -- "$f"`/$s
+		esac
+		t=$f
+	done
+}
+
+test -d "$PWD" # Just to be absolutely sure it is reachable.
+while test $# != 0
+do
+	case $1 in
+		/*) f=$1;;
+		*) f=$PWD/$1
+	esac
+	test -f "$f" || test -L "$f" || exit
+	t=$2
+	copy_over
+	shift 2
+done
+
+find -H "$d" -xdev -type f -exec file -i -- {} + \
+| awk -f /dev/fd/5 5<< 'EOF' > "$TD"/check
+	$2 ~ "^application/.*(executable|sharedlib)" {
+		print substr($1, 1, length($1) - 1)
+	}
+EOF
+
+> "$TD"/checked
+while test -s "$TD"/check
+do
+	while IFS= read -r f
+	do
+		ldd "$f" 2> /dev/null || :
+	done < "$TD"/check \
+	| awk '{$0= NF == 2 ? $1 : $3} $0 ~ "^/" {print}' | sort -u \
+	| tee -- "$TD"/check_also \
+	| while IFS= read -r f
+	do
+		t=$f; copy_over
+	done
+	sort -u -o "$TD"/checked -- "$TD"/checked "$TD"/check
+	comm -23 -- "$TD"/check_also "$TD"/checked > "$TD"/check
+done
+echo 'Success!'
