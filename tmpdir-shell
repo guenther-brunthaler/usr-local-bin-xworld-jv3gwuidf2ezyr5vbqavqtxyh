@@ -1,13 +1,15 @@
 #! /bin/sh
+
 # Run a shell in a temporary directory to be removed when the shell exits.
-# Version 2023.211
+# Version 2026.319
 
 set -e
 cleanup() {
-	rc=$?
+	rc=$?; set +e
 	cd
 	if test "$T"
 	then
+		find "$T" -xdev -type d ! -perm -100 -exec chmod u+rwx {} \;
 		find "$T" -xdev ! -type d -exec rm -f -- {} +
 		find "$T" -xdev -depth -type d -exec rmdir -- {} +
 	fi
@@ -20,7 +22,7 @@ trap 'exit $?' HUP INT TERM QUIT
 T=`mktemp -d -- "${TMPDIR:-/tmp}/$APP.XXXXXXXXXX"`
 echo "Entering temporary shell directory '$T'." >& 2
 p=$PWD
-echo "The previous current directory is available as \$p." >& 2
+echo 'The previous current directory is available as $p.' >& 2
 echo "Enter 'exit' to leave and remove temporary directory." >& 2
 cd -- "$T"
 PS1='\u@\h [tmpshell] \$ ' # Most likely, this will be overwritten anyway.
