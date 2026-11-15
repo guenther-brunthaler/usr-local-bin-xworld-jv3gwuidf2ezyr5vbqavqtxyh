@@ -4,7 +4,12 @@
 # the only argument (in range 2 through 64). Uses non-standard custom
 # alphabets for all bases except those from 2 through 16.
 #
-# Version 2026.318
+# It is also possible to provide a custom alphabet. In this case, pass the
+# alphabet as a single string prefixed with "=" as the only argument. In this
+# case, the output base equals the length of the alphabet string. For example,
+# the argument "=01234567" has the same effect as "8".
+#
+# Version 2026.318.1
 # Copyright (c) 2021-2026 Guenther Brunthaler. All rights reserved.
 #
 # This script is free software.
@@ -20,6 +25,7 @@ BEGIN {
 	a = a "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 	a = a "abcdefghijklmnopqrstuvwxyz"
 	a = a "+/"
+	if (substr(base, 1, 1) == "=") base = alchk(a = substr(base, 2))
 	if (base < 2 || base > length(a)) exit system("false")
 }
 
@@ -61,6 +67,23 @@ function toasc(    b, s, j, x, p) {
 	}
 	while (n--) b = b substr(a, d[n] + 1, 1)
 	return b
+}
+
+function alchk(alphabet    , seen, bad, char, count, i, n) {
+	n = length(alphabet)
+	for (i = 1; i <= n; ++i) ++seen[substr(alphabet, i, 1)]
+	for (i = 1; i <= n; ++i) {
+		if ((count = seen[char = substr(alphabet, i, 1)]) != 1) {
+			print sprintf( \
+				"Error: Character '%s' occurs" \
+				" %u times in alphabet!" \
+				, char, count \
+			) > "/dev/stderr"
+			bad = 1; seen[char] = 1
+		}
+	}
+	if (bad) exit system("false")
+	return n
 }
 
 EOF
