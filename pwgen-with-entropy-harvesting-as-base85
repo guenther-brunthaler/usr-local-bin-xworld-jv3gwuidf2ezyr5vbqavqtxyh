@@ -1,0 +1,42 @@
+#! /bin/sh
+# Generate a base-85 password: 256 bits without arguments, or 128 bits
+# otherwise.
+#
+# Uses neither /dev/random nor /dev/urandom, because both cannot guarantee any
+# entropy any longer since Linux changed /dev/random in 2020 and made it
+# basically the same as /dev/urandom.
+#
+# Instead, another script is used for providing the entropy, which gathers
+# entropy using the HAVEGE algorithm and in addition uses a hardware random
+# number generator, if one is available.
+#
+# Version 2026.322.1
+
+set -e
+trap 'test $? = 0 || echo "\"$0\" failed!" >& 2' 0
+
+# Base-85 alphabet as defined by "https://rfc.zeromq.org/spec:32/Z85/" and
+# used by GNU basenc:
+al85='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'\
+'.-:+=^!/*?&<>()[]{}@%$#'
+
+bits=256
+test $# != 0 && bits=128
+keygen-octets-by-harvesting-entropy `expr $bits / 8` | {
+	b=basenc
+	if test $# = 0 && command -v $b >& 8 2>& 1
+	then
+		$b --z85
+	else
+		# Note that this will create a different output than "basenc
+		# --z85", because "base62encode" encodes the input as a single
+		# long multiprecision integer, while the latter will convert
+		# the input in multiple shorter blocks of 4-octet integers
+		# each and concatenate that output. However, as just random
+		# numbers are encoded in this application, the difference does
+		# not matter. Both commands will output valid base-85
+		# encodings of the same length, based on full-entropy true
+		# random numbers.
+		base62encode "=$al85"
+	fi
+} 8> /dev/null

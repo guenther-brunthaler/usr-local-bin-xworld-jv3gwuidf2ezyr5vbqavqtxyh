@@ -9,7 +9,7 @@
 # case, the output base equals the length of the alphabet string. For example,
 # the argument "=01234567" has the same effect as "8".
 #
-# Version 2026.318.1
+# Version 2026.321
 # Copyright (c) 2021-2026 Guenther Brunthaler. All rights reserved.
 #
 # This script is free software.
@@ -79,7 +79,7 @@ function alchk(alphabet    , seen, bad, char, count, i, n) {
 				" %u times in alphabet!" \
 				, char, count \
 			) > "/dev/stderr"
-			bad = 1; seen[char] = 1
+			bad = seen[char] = 1
 		}
 	}
 	if (bad) exit system("false")
