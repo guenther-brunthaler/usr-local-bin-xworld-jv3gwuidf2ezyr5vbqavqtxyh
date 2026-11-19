@@ -2,14 +2,13 @@
 show_version() {
 	wr <<- .
 	$APP version 11.200
+	Copyright (c) 2007-2026 Guenther Brunthaler. All rights reserved.
 
-	Copyright (c) 2007-2011 Guenther Brunthaler. All rights reserved.\n
 	This source file is free software.\n
 	Distribution is permitted under the terms of the GPLv3.
 .
 }
 APP=${0##*/}
-
 
 show_help() {
 	wr <<- .
@@ -24,6 +23,11 @@ show_help() {
 	--size <WxH>, -s <WxH>:\n
 	  Specify width and height of the virtual display in pixels. Defaults
 	  to 1024x768.\n
+	--display <dspec>, -D <dspec>:\n
+	  Let the server listen specifically on display <dspec> instead of
+	  automatically choosing the next unused available display. <dspec>
+	  uses the same syntax as \$DISPLAY, typically ":0" for TCP port 5900,
+	  ":1" for port 5901, etc.
 	--depth <bits>, -d <bits>:\n
 	  Bit-depth of the virtual display. Defaults to 24.\n
 	--interface <ifnam>, -i <ifname>:\n
@@ -37,8 +41,7 @@ show_help() {
 	println
 	show_version
 }
-                                                                                                                             
-
+                                                                                                                            
 die() {
 	{
 		echo "ERROR: $*"
@@ -47,22 +50,18 @@ die() {
 	false; exit
 }
 
-
 run() {
 	"$@" && return
 	die "Command >>>$*<<< failed return code ${?}!"
 }
 
-
 system() {
 	REPLY=`run "$@"` || exit
 }
 
-
 println() {
 	run printf '%s\n' "$*"
 }
-
 
 wr() {
 	local REPLY
@@ -80,7 +79,6 @@ wr() {
 	done
 }
 LINEWIDTH=; tty -s && LINEWIDTH=`tput cols` || LINEWIDTH=; : ${LINEWIDTH:=70}
-                                                        
 
 # Start of command line processing.
 # Define presets.
@@ -89,6 +87,7 @@ DRY=0
 SIZE=1024x768
 DEPTH=24
 IFC=
+EXPOSED_DISPLAY=
 #
 COPTS=
 while :
@@ -117,6 +116,7 @@ do
 		--dry-run | --simulate | -n) DRY=1;;
 		--size | -s) SIZE=$1; shift;;
 		--depth | -d) SIZE=$1; shift;;
+		--display | -D) EXPOSED_DISPLAY=$1; shift;;
 		*) die "Unknown option '$COPT'!";; # Must be last!
 	esac
 done
@@ -130,8 +130,9 @@ test $# = 0 || die "Unexpected excess arguments: $*"
 set --
 test $DRY = 1 && set -- "$@" exec echo "WOULD RUN:"
 echo "Launching virtual X11-Server ($SIZE with 2 ** $DEPTH colors)."
-set -- "$@" vncserver -geometry $SIZE -depth $DEPTH
-if test -n "$IFC"
+set -- "$@" vncserver -geometry $SIZE -depth $DEPTH \
+	${EXPOSED_DISPLAY+"$EXPOSED_DISPLAY"}
+if test "$IFC"
 then
 	set -- "$@" -interface "$IFC"
 else
@@ -140,12 +141,16 @@ fi
 set -- "$@" -nolisten tcp
 unset XAUTHORITY
 run "$@"
+
+test -z "$EXPOSED_DISPLAY" && EXPOSED_DISPLAY=:1
+PORT=`expr x"$EXPOSED_DISPLAY" : x'.*[^0-9]\([0-9]*\)$'`
+PORT=`expr 5900 + ${PORT:-1}`
 wr <<- EOF
 Now set your \$DISPLAY variable accordingly!\n
 For instance, if the above lines said\n
 >>>New 'X' desktop is hostname:1<<<\n
 then enter the following commands now:\n
-\$ DISPLAY=:1\n
+\$ DISPLAY=$EXPOSED_DISPLAY\n
 \$ export DISPLAY\n
 This will allow you to launch X applications on the virtual server
 from the command line, such as\n
@@ -155,8 +160,8 @@ from the command line, such as\n
 Hint: If you want to control your shiny little frame-buffer server
 with TightVNC's 'vncviewer' through an SSH tunnel, be sure to connect
 to this machine with a statement like\n
-\$ ssh -L5900:localhost:5901 user@host\n
-where the '5901' equates 5900 + the number in \$DISPLAY,
+\$ ssh -L 127.0.0.1:5900:127.0.0.1:$PORT user@host\n
+where the '$PORT' equates 5900 + the number in \$DISPLAY,
 i. e. the '1' in ':1'.
 
 Also consider running the script\n
