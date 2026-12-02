@@ -5,7 +5,7 @@
 # arguments, all arguments will be joined into a single expression string
 # separated by spaces. Therefore, "calc 1+1" does the same as "calc 1 + 1".
 #
-# v2023.365
+# v2026.336
 
 set -e
 y=`command -v yacas`
@@ -13,5 +13,5 @@ if test $# = 0
 then
 	exec "$y" -fpc | sed 's/;$//'
 else
-	IFS=" " exec "$y" -pc --execute "[Echo($*); Exit(); ]"
+	IFS=" " exec "$y" -bpc --execute "[Echo($*); Exit(); ]"
 fi
